@@ -1,0 +1,212 @@
+{
+  "entities": {
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Public band website editorial content, hero copy, biography, and social channel metadata.",
+      "type": "object",
+      "properties": {
+        "bandName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tagline": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "heroHeadline": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "heroSubheadline": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "latestReleaseTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "latestReleaseFormat": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "latestReleaseUrl": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "bioHeading": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "bioBody": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "pressQuote": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "pressSource": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "bookingEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "heroImageUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "studioImageUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "socialLinks": {
+          "type": "array",
+          "description": "Up to 8 official social channel links."
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bandName",
+        "tagline",
+        "heroHeadline",
+        "heroSubheadline",
+        "latestReleaseTitle",
+        "latestReleaseFormat",
+        "latestReleaseUrl",
+        "bioHeading",
+        "bioBody",
+        "pressQuote",
+        "pressSource",
+        "bookingEmail",
+        "heroImageUrl",
+        "studioImageUrl",
+        "socialLinks",
+        "updatedAt"
+      ]
+    },
+    "ShopifyConfig": {
+      "title": "ShopifyConfig",
+      "description": "Public Shopify Storefront API connection settings managed by the band team.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "storeDomain": { "type": "string", "maxLength": 160 },
+        "storefrontAccessToken": { "type": "string", "maxLength": 200 },
+        "currencyCode": { "type": "string", "minLength": 3, "maxLength": 6 },
+        "collectionHandle": { "type": "string", "maxLength": 100 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled", "storeDomain", "storefrontAccessToken", "currencyCode", "updatedAt"]
+    },
+    "TourShow": {
+      "title": "TourShow",
+      "description": "Scheduled concert, festival, or blocked calendar date for the band.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "doorsTime": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "venue": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ticketUrl": { "type": "string", "maxLength": 300 },
+        "ticketPrice": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["confirmed", "low_tickets", "sold_out", "blocked", "canceled"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "date", "doorsTime", "venue", "city", "status", "updatedAt"]
+    },
+    "ShowBooking": {
+      "title": "ShowBooking",
+      "description": "Venue or promoter booking inquiry submitted from the interactive tour calendar.",
+      "type": "object",
+      "properties": {
+        "requestedDate": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "maxLength": 10 },
+        "eventType": { "type": "string", "enum": ["Club / Theater", "Festival Slot", "Private Event", "Session / Broadcast"] },
+        "venueName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "capacity": { "type": "number" },
+        "offerAmount": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "contactName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "contactEmail": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "declined"] },
+        "teamNotes": { "type": "string", "maxLength": 500 },
+        "submittedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "requestedDate",
+        "eventType",
+        "venueName",
+        "city",
+        "capacity",
+        "offerAmount",
+        "contactName",
+        "contactEmail",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MerchItem": {
+      "title": "MerchItem",
+      "description": "Band merchandise product managed in CMS and sold via Shopify or local checkout.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["Vinyl & Audio", "Apparel", "Prints & Objects"] },
+        "price": { "type": "number" },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 6 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "variants": { "type": "array" },
+        "inStock": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "badgeText": { "type": "string", "maxLength": 40 },
+        "shopifyVariantId": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "price", "currency", "description", "imageUrl", "variants", "inStock", "featured", "updatedAt"]
+    },
+    "MerchOrder": {
+      "title": "MerchOrder",
+      "description": "Customer merchandise order persisted when using built-in band checkout.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "customerEmail": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "shippingAddress": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "status": { "type": "string", "enum": ["confirmed", "shipped", "refunded"] },
+        "submittedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerName", "customerEmail", "shippingAddress", "items", "subtotal", "status", "createdAt"]
+    },
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "Social media dispatch or release highlight shown in the band social stream.",
+      "type": "object",
+      "properties": {
+        "platform": { "type": "string", "enum": ["Instagram", "YouTube", "Spotify", "TikTok", "Bandcamp", "X"] },
+        "handle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "caption": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "postDate": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "externalUrl": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "mediaLabel": { "type": "string", "maxLength": 80 },
+        "pinned": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["platform", "handle", "caption", "postDate", "externalUrl", "pinned", "updatedAt"]
+    },
+    "TeamAdmin": {
+      "title": "TeamAdmin",
+      "description": "Authorized team member UID granted CMS write access.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["owner", "manager", "editor"] },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "name", "role", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/siteContent/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Public editorial site content managed by the band team."
+    },
+    "/shopifyConfig/{docId}": {
+      "schema": { "$ref": "#/entities/ShopifyConfig" },
+      "description": "Public Shopify Storefront API connection settings."
+    },
+    "/shows/{showId}": {
+      "schema": { "$ref": "#/entities/TourShow" },
+      "description": "Tour dates and blocked calendar days."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/ShowBooking" },
+      "description": "Private booking requests submitted from the calendar."
+    },
+    "/merch/{merchId}": {
+      "schema": { "$ref": "#/entities/MerchItem" },
+      "description": "Band merchandise catalog items."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/MerchOrder" },
+      "description": "Private merchandise orders."
+    },
+    "/socialPosts/{postId}": {
+      "schema": { "$ref": "#/entities/SocialPost" },
+      "description": "Curated social media feed dispatches."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/TeamAdmin" },
+      "description": "Team CMS administrators."
+    }
+  }
+}

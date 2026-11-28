@@ -1,0 +1,6 @@
+{
+  "name": "Glass Hollow",
+  "description": "Official rock band portal for Glass Hollow — interactive tour booking calendar, Shopify merchandise storefront, social dispatches, and team CMS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

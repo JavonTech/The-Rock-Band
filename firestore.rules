@@ -1,0 +1,295 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'jn@javontech.com'
+      );
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // Validation blueprints
+    function isValidSiteContent(data) {
+      return data.keys().hasAll([
+          'bandName', 'tagline', 'heroHeadline', 'heroSubheadline',
+          'latestReleaseTitle', 'latestReleaseFormat', 'latestReleaseUrl',
+          'bioHeading', 'bioBody', 'pressQuote', 'pressSource',
+          'bookingEmail', 'heroImageUrl', 'studioImageUrl', 'socialLinks', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'bandName', 'tagline', 'heroHeadline', 'heroSubheadline',
+          'latestReleaseTitle', 'latestReleaseFormat', 'latestReleaseUrl',
+          'bioHeading', 'bioBody', 'pressQuote', 'pressSource',
+          'bookingEmail', 'heroImageUrl', 'studioImageUrl', 'socialLinks', 'updatedAt'
+        ])
+        && data.bandName is string && data.bandName.size() >= 1 && data.bandName.size() <= 80
+        && data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 160
+        && data.heroHeadline is string && data.heroHeadline.size() >= 1 && data.heroHeadline.size() <= 140
+        && data.heroSubheadline is string && data.heroSubheadline.size() >= 1 && data.heroSubheadline.size() <= 360
+        && data.latestReleaseTitle is string && data.latestReleaseTitle.size() >= 1 && data.latestReleaseTitle.size() <= 120
+        && data.latestReleaseFormat is string && data.latestReleaseFormat.size() >= 1 && data.latestReleaseFormat.size() <= 80
+        && data.latestReleaseUrl is string && data.latestReleaseUrl.size() >= 1 && data.latestReleaseUrl.size() <= 300
+        && data.bioHeading is string && data.bioHeading.size() >= 1 && data.bioHeading.size() <= 120
+        && data.bioBody is string && data.bioBody.size() >= 1 && data.bioBody.size() <= 2000
+        && data.pressQuote is string && data.pressQuote.size() >= 1 && data.pressQuote.size() <= 300
+        && data.pressSource is string && data.pressSource.size() >= 1 && data.pressSource.size() <= 100
+        && data.bookingEmail is string && data.bookingEmail.size() >= 3 && data.bookingEmail.size() <= 120
+        && data.heroImageUrl is string && data.heroImageUrl.size() >= 1 && data.heroImageUrl.size() <= 500
+        && data.studioImageUrl is string && data.studioImageUrl.size() >= 1 && data.studioImageUrl.size() <= 500
+        && data.socialLinks is list && data.socialLinks.size() <= 8
+        && (data.socialLinks.size() == 0 || data.socialLinks[0] is map)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidShopifyConfig(data) {
+      return data.keys().hasAll(['enabled', 'storeDomain', 'storefrontAccessToken', 'currencyCode', 'updatedAt'])
+        && data.keys().hasOnly(['enabled', 'storeDomain', 'storefrontAccessToken', 'currencyCode', 'collectionHandle', 'updatedAt'])
+        && data.enabled is bool
+        && data.storeDomain is string && data.storeDomain.size() <= 160
+        && data.storefrontAccessToken is string && data.storefrontAccessToken.size() <= 200
+        && data.currencyCode is string && data.currencyCode.size() >= 3 && data.currencyCode.size() <= 6
+        && (!('collectionHandle' in data) || (data.collectionHandle is string && data.collectionHandle.size() <= 100))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidTourShow(data) {
+      return data.keys().hasAll(['title', 'date', 'doorsTime', 'venue', 'city', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'date', 'doorsTime', 'venue', 'city', 'ticketUrl', 'ticketPrice', 'status', 'notes', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && isValidDateString(data.date)
+        && data.doorsTime is string && data.doorsTime.size() >= 1 && data.doorsTime.size() <= 20
+        && data.venue is string && data.venue.size() >= 1 && data.venue.size() <= 120
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 120
+        && (!('ticketUrl' in data) || (data.ticketUrl is string && data.ticketUrl.size() <= 300))
+        && (!('ticketPrice' in data) || (data.ticketPrice is string && data.ticketPrice.size() <= 40))
+        && data.status in ['confirmed', 'low_tickets', 'sold_out', 'blocked', 'canceled']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'requestedDate', 'eventType', 'venueName', 'city', 'capacity',
+          'offerAmount', 'contactName', 'contactEmail', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'requestedDate', 'eventType', 'venueName', 'city', 'capacity',
+          'offerAmount', 'contactName', 'contactEmail', 'notes', 'status',
+          'teamNotes', 'submittedByUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidDateString(data.requestedDate)
+        && data.eventType in ['Club / Theater', 'Festival Slot', 'Private Event', 'Session / Broadcast']
+        && data.venueName is string && data.venueName.size() >= 1 && data.venueName.size() <= 120
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 120
+        && data.capacity is number && data.capacity >= 1 && data.capacity <= 250000
+        && data.offerAmount is string && data.offerAmount.size() >= 1 && data.offerAmount.size() <= 40
+        && data.contactName is string && data.contactName.size() >= 1 && data.contactName.size() <= 100
+        && data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 140
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.status in ['pending', 'approved', 'declined']
+        && (!('teamNotes' in data) || (data.teamNotes is string && data.teamNotes.size() <= 500))
+        && (!('submittedByUid' in data) || (data.submittedByUid is string && data.submittedByUid.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidMerchItem(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'price', 'currency', 'description',
+          'imageUrl', 'variants', 'inStock', 'featured', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'category', 'price', 'currency', 'description',
+          'imageUrl', 'variants', 'inStock', 'featured', 'badgeText',
+          'shopifyVariantId', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in ['Vinyl & Audio', 'Apparel', 'Prints & Objects']
+        && data.price is number && data.price >= 0 && data.price <= 10000
+        && data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 6
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 600
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 500
+        && data.variants is list && data.variants.size() >= 1 && data.variants.size() <= 10
+        && data.variants[0] is string
+        && data.inStock is bool
+        && data.featured is bool
+        && (!('badgeText' in data) || (data.badgeText is string && data.badgeText.size() <= 40))
+        && (!('shopifyVariantId' in data) || (data.shopifyVariantId is string && data.shopifyVariantId.size() <= 160))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'customerName', 'customerEmail', 'shippingAddress', 'items', 'subtotal', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'customerName', 'customerEmail', 'shippingAddress', 'items', 'subtotal', 'status', 'submittedByUid', 'createdAt'
+        ])
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 140
+        && data.shippingAddress is string && data.shippingAddress.size() >= 5 && data.shippingAddress.size() <= 300
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 25
+        && data.items[0] is map
+        && data.subtotal is number && data.subtotal > 0 && data.subtotal <= 50000
+        && data.status in ['confirmed', 'shipped', 'refunded']
+        && (!('submittedByUid' in data) || (data.submittedByUid is string && data.submittedByUid.size() <= 128))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSocialPost(data) {
+      return data.keys().hasAll(['platform', 'handle', 'caption', 'postDate', 'externalUrl', 'pinned', 'updatedAt'])
+        && data.keys().hasOnly(['platform', 'handle', 'caption', 'postDate', 'externalUrl', 'mediaLabel', 'pinned', 'updatedAt'])
+        && data.platform in ['Instagram', 'YouTube', 'Spotify', 'TikTok', 'Bandcamp', 'X']
+        && data.handle is string && data.handle.size() >= 1 && data.handle.size() <= 80
+        && data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 500
+        && data.postDate is string && data.postDate.size() >= 1 && data.postDate.size() <= 40
+        && data.externalUrl is string && data.externalUrl.size() >= 1 && data.externalUrl.size() <= 300
+        && (!('mediaLabel' in data) || (data.mediaLabel is string && data.mediaLabel.size() <= 80))
+        && data.pinned is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['email', 'name', 'role', 'addedAt'])
+        && data.keys().hasOnly(['email', 'name', 'role', 'addedAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 140
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.role in ['owner', 'manager', 'editor']
+        && data.addedAt is timestamp;
+    }
+
+    // Connection check doc
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Public site editorial content
+    match /siteContent/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create: if isValidId(docId) && isAdmin() && isValidSiteContent(incoming());
+      allow update: if isValidId(docId) && isAdmin() && isValidSiteContent(incoming());
+      allow delete: if false;
+    }
+
+    // Public Shopify Storefront configuration
+    match /shopifyConfig/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create: if isValidId(docId) && isAdmin() && isValidShopifyConfig(incoming());
+      allow update: if isValidId(docId) && isAdmin() && isValidShopifyConfig(incoming());
+      allow delete: if false;
+    }
+
+    // Tour shows & calendar dates
+    match /shows/{showId} {
+      allow get: if isValidId(showId);
+      allow list: if true;
+      allow create: if isValidId(showId) && isAdmin() && isValidTourShow(incoming());
+      allow update: if isValidId(showId) && isAdmin() && isValidTourShow(incoming());
+      allow delete: if isValidId(showId) && isAdmin();
+    }
+
+    // Private booking requests (PII isolated; public create dropbox)
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (
+        isAdmin() ||
+        (isSignedIn() && ('submittedByUid' in existing()) && existing().submittedByUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && ('submittedByUid' in resource.data) && resource.data.submittedByUid == request.auth.uid
+      );
+      allow create: if isValidId(bookingId)
+        && isValidBooking(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && (!('teamNotes' in incoming()))
+        && (!('submittedByUid' in incoming()) || (isSignedIn() && incoming().submittedByUid == request.auth.uid));
+      allow update: if isValidId(bookingId)
+        && isAdmin()
+        && isValidBooking(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'teamNotes', 'updatedAt']);
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    // Public merch catalog
+    match /merch/{merchId} {
+      allow get: if isValidId(merchId);
+      allow list: if true;
+      allow create: if isValidId(merchId) && isAdmin() && isValidMerchItem(incoming());
+      allow update: if isValidId(merchId) && isAdmin() && isValidMerchItem(incoming());
+      allow delete: if isValidId(merchId) && isAdmin();
+    }
+
+    // Private merch orders (PII isolated; public create dropbox)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        isAdmin() ||
+        (isSignedIn() && ('submittedByUid' in existing()) && existing().submittedByUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && ('submittedByUid' in resource.data) && resource.data.submittedByUid == request.auth.uid
+      );
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().status == 'confirmed'
+        && incoming().createdAt == request.time
+        && (!('submittedByUid' in incoming()) || (isSignedIn() && incoming().submittedByUid == request.auth.uid));
+      allow update: if isValidId(orderId)
+        && isAdmin()
+        && isValidOrder(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Public social dispatches
+    match /socialPosts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if true;
+      allow create: if isValidId(postId) && isAdmin() && isValidSocialPost(incoming());
+      allow update: if isValidId(postId) && isAdmin() && isValidSocialPost(incoming());
+      allow delete: if isValidId(postId) && isAdmin();
+    }
+
+    // Team admins (strictly admin-only)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isAdmin() || (isSignedIn() && request.auth.uid == adminUid));
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) && isAdmin() && isValidAdminDoc(incoming()) && incoming().addedAt == request.time;
+      allow update: if isValidId(adminUid) && isAdmin() && isValidAdminDoc(incoming()) && incoming().addedAt == existing().addedAt;
+      allow delete: if isValidId(adminUid) && isAdmin() && request.auth.uid != adminUid;
+    }
+  }
+}
