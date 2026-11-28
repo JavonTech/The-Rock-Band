@@ -9,7 +9,7 @@ import type {
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   bandName: 'GLASS HOLLOW',
   tagline: 'Four-piece post-punk & analog rock from Seattle.',
-  heroHeadline: 'Echos in the Dark Tour 2026–27',
+  heroHeadline: 'Bantu Trio',
   heroSubheadline:
     'Live analog walls of sound, limited 180g vinyl pressings, and direct venue booking across North America and Europe.',
   latestReleaseTitle: 'Echos in the Dark',
