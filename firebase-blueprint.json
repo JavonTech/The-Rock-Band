@@ -173,6 +173,17 @@
         "addedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["email", "name", "role", "addedAt"]
+    },
+    "KnowledgeDoc": {
+      "title": "KnowledgeDoc",
+      "description": "Short reference document used by the AI enquiry chatbot.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 20000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "updatedAt"]
     }
   },
   "firestore": {
@@ -207,6 +218,10 @@
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/TeamAdmin" },
       "description": "Team CMS administrators."
+    },
+    "/knowledgeDocs/{docId}": {
+      "schema": { "$ref": "#/entities/KnowledgeDoc" },
+      "description": "Short knowledge base document read by the enquiry chatbot."
     }
   }
 }

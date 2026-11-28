@@ -20,6 +20,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
+  DEFAULT_KNOWLEDGE_DOC,
   DEFAULT_MERCH,
   DEFAULT_SHOPIFY_CONFIG,
   DEFAULT_SHOWS,
@@ -30,6 +31,7 @@ import { fetchShopifyProducts } from '../lib/shopify';
 import type {
   BookingStatus,
   CartItem,
+  KnowledgeDoc,
   MerchItem,
   MerchOrder,
   ShopifyConfig,
@@ -57,6 +59,7 @@ interface BandDataContextValue {
   isAdmin: boolean;
   siteContent: SiteContent;
   shopifyConfig: ShopifyConfig;
+  knowledgeDoc: KnowledgeDoc;
   shows: TourShow[];
   merch: MerchItem[];
   shopifyLiveProducts: MerchItem[] | null;
@@ -99,6 +102,7 @@ interface BandDataContextValue {
   deleteSocialPost: (id: string) => Promise<void>;
   addTeamAdmin: (uid: string, email: string, name: string, role: TeamAdmin['role']) => Promise<void>;
   removeTeamAdmin: (uid: string) => Promise<void>;
+  saveKnowledgeDoc: (docPayload: KnowledgeDoc) => Promise<void>;
   seedDefaultsToFirestore: () => Promise<void>;
 }
 
@@ -112,6 +116,7 @@ export function BandDataProvider({ children }: { children: React.ReactNode }) {
 
   const [siteContent, setSiteContent] = useState<SiteContent>(DEFAULT_SITE_CONTENT);
   const [shopifyConfig, setShopifyConfig] = useState<ShopifyConfig>(DEFAULT_SHOPIFY_CONFIG);
+  const [knowledgeDoc, setKnowledgeDoc] = useState<KnowledgeDoc>(DEFAULT_KNOWLEDGE_DOC);
   const [firestoreShows, setFirestoreShows] = useState<TourShow[] | null>(null);
   const [firestoreMerch, setFirestoreMerch] = useState<MerchItem[] | null>(null);
   const [firestorePosts, setFirestorePosts] = useState<SocialPost[] | null>(null);
@@ -282,12 +287,35 @@ export function BandDataProvider({ children }: { children: React.ReactNode }) {
       }
     );
 
+    const unsubKnowledge = onSnapshot(
+      doc(db, 'knowledgeDocs', 'bandBrief'),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as Partial<KnowledgeDoc>;
+          setKnowledgeDoc({
+            title: data.title || DEFAULT_KNOWLEDGE_DOC.title,
+            content: data.content || DEFAULT_KNOWLEDGE_DOC.content,
+          });
+        } else {
+          setKnowledgeDoc(DEFAULT_KNOWLEDGE_DOC);
+        }
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.GET, 'knowledgeDocs/bandBrief');
+        } catch (e) {
+          setFatalError(e as Error);
+        }
+      }
+    );
+
     return () => {
       unsubSite();
       unsubShopify();
       unsubShows();
       unsubMerch();
       unsubSocial();
+      unsubKnowledge();
     };
   }, [authReady]);
 
@@ -742,6 +770,18 @@ export function BandDataProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const saveKnowledgeDoc = useCallback(async (docPayload: KnowledgeDoc) => {
+    try {
+      await setDoc(doc(db, 'knowledgeDocs', 'bandBrief'), {
+        title: clampStr(docPayload.title || 'Band Reference Document', 120),
+        content: clampStr(docPayload.content, 20000),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, 'knowledgeDocs/bandBrief');
+    }
+  }, []);
+
   const seedDefaultsToFirestore = useCallback(async () => {
     const batch = writeBatch(db);
     batch.set(doc(db, 'siteContent', 'main'), {
@@ -750,6 +790,10 @@ export function BandDataProvider({ children }: { children: React.ReactNode }) {
     });
     batch.set(doc(db, 'shopifyConfig', 'public'), {
       ...DEFAULT_SHOPIFY_CONFIG,
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'knowledgeDocs', 'bandBrief'), {
+      ...DEFAULT_KNOWLEDGE_DOC,
       updatedAt: serverTimestamp(),
     });
     for (const s of DEFAULT_SHOWS) {
@@ -779,6 +823,7 @@ export function BandDataProvider({ children }: { children: React.ReactNode }) {
       isAdmin,
       siteContent,
       shopifyConfig,
+      knowledgeDoc,
       shows,
       merch,
       shopifyLiveProducts,
@@ -813,6 +858,7 @@ export function BandDataProvider({ children }: { children: React.ReactNode }) {
       deleteSocialPost,
       addTeamAdmin,
       removeTeamAdmin,
+      saveKnowledgeDoc,
       seedDefaultsToFirestore,
     }),
     [
@@ -821,6 +867,7 @@ export function BandDataProvider({ children }: { children: React.ReactNode }) {
       isAdmin,
       siteContent,
       shopifyConfig,
+      knowledgeDoc,
       shows,
       merch,
       shopifyLiveProducts,
@@ -854,6 +901,7 @@ export function BandDataProvider({ children }: { children: React.ReactNode }) {
       deleteSocialPost,
       addTeamAdmin,
       removeTeamAdmin,
+      saveKnowledgeDoc,
       seedDefaultsToFirestore,
     ]
   );

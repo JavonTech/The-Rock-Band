@@ -274,3 +274,31 @@ export const DEFAULT_SOCIAL_POSTS: SocialPost[] = [
     pinned: false,
   },
 ];
+
+export const DEFAULT_KNOWLEDGE_DOC = {
+  title: 'Bantu Trio / Glass Hollow — Booking, Technical Rider & Merch FAQ',
+  content: `BAND & BOOKING OVERVIEW
+Act: Bantu Trio / Glass Hollow
+Origin: Seattle, Washington
+Genre: Post-punk, analog rock, live rhythmic trio/quartet configurations
+Booking Contact: booking@glasshollowband.com (24-hour management response)
+
+BOOKING RATES & FORMATS
+- Club / Theater Headline (90-min set): Starting guarantee $2,200–$3,500 USD or 75/25 door split after agreed expenses.
+- Festival Slot (45–60 min set): Starting at $4,500 USD plus backline & local travel accommodation.
+- Private & Corporate Events (2 × 45 min sets): Starting at $5,000 USD; full PA and lighting rider required.
+- Acoustic / Radio Session (30 min): Available on tour routing days by inquiry.
+- Deposit: 50% due upon contract signature; 50% prior to load-in.
+
+TECHNICAL RIDER & STAGE PLOT SUMMARY
+- Minimum stage footprint: 18 ft × 14 ft.
+- Drum riser: 8 ft × 6 ft centered, 5-piece acoustic kit (22" kick, 14" snare, 12" rack tom, 16" floor tom, 2 overhead condensers).
+- Guitar & Bass: 2× 40W tube guitar combos (or equivalent backline), 1× Ampeg SVT-style bass rig with DI out.
+- Vocals: 3× Shure SM58 / Beta 58A on boom stands, 4× stage wedge monitors (4 separate mixes).
+- Load-in & Soundcheck: 3 hours prior to doors.
+
+MERCHANDISE & SHIPPING POLICY
+- Official Merch: 180g Crimson Splatter LP ($36), 480gsm Charcoal Tour Hoodie ($78), Geometric Split Vintage Tee ($38), Olympia Brutalist Screenprint ($45).
+- Shipping: Free domestic US shipping on orders over $100 USD. Orders ship within 3 business days from Seattle, WA.
+- Returns & Exchanges: Unworn apparel and sealed vinyl may be exchanged within 30 days of delivery. Damaged vinyl replacements are shipped free with photo proof.`,
+};

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BookingCalendarSection } from './components/BookingCalendarSection';
 import { CartDrawer } from './components/CartDrawer';
+import { EnquiryChatbot } from './components/EnquiryChatbot';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Footer } from './components/Footer';
 import { HeroSection } from './components/HeroSection';
@@ -65,6 +66,7 @@ function BandAppShell() {
         }}
       />
       <CartDrawer />
+      {activeView === 'site' && <EnquiryChatbot />}
     </div>
   );
 }

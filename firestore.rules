@@ -184,8 +184,16 @@ service cloud.firestore {
         && data.keys().hasOnly(['email', 'name', 'role', 'addedAt'])
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 140
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
-        && data.role in ['owner', 'manager', 'editor']
-        && data.addedAt is timestamp;
+      && data.role in ['owner', 'manager', 'editor']
+      && data.addedAt is timestamp;
+    }
+
+    function isValidKnowledgeDoc(data) {
+      return data.keys().hasAll(['title', 'content', 'updatedAt'])
+        && data.keys().hasOnly(['title', 'content', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 20000
+        && data.updatedAt == request.time;
     }
 
     // Connection check doc
@@ -290,6 +298,15 @@ service cloud.firestore {
       allow create: if isValidId(adminUid) && isAdmin() && isValidAdminDoc(incoming()) && incoming().addedAt == request.time;
       allow update: if isValidId(adminUid) && isAdmin() && isValidAdminDoc(incoming()) && incoming().addedAt == existing().addedAt;
       allow delete: if isValidId(adminUid) && isAdmin() && request.auth.uid != adminUid;
+    }
+
+    // Short knowledge document for the AI enquiry chatbot
+    match /knowledgeDocs/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create: if isValidId(docId) && isAdmin() && isValidKnowledgeDoc(incoming());
+      allow update: if isValidId(docId) && isAdmin() && isValidKnowledgeDoc(incoming());
+      allow delete: if isValidId(docId) && isAdmin();
     }
   }
 }

@@ -137,3 +137,8 @@ export interface TeamAdmin {
   name: string;
   role: 'owner' | 'manager' | 'editor';
 }
+
+export interface KnowledgeDoc {
+  title: string;
+  content: string;
+}

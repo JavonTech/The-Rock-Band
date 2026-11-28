@@ -7,6 +7,7 @@ import {
   FileText,
   Inbox,
   LogOut,
+  MessageSquare,
   Plus,
   Share2,
   Shield,
@@ -16,6 +17,7 @@ import {
 import { useBandData } from '../context/BandDataContext';
 import { testShopifyConnection } from '../lib/shopify';
 import type {
+  KnowledgeDoc,
   MerchCategory,
   MerchItem,
   ShopifyConfig,
@@ -28,7 +30,7 @@ import type {
   TourShow,
 } from '../types';
 
-type CmsTab = 'content' | 'shows' | 'bookings' | 'merch' | 'social' | 'team';
+type CmsTab = 'content' | 'shows' | 'bookings' | 'merch' | 'social' | 'assistant' | 'team';
 
 const MERCH_IMAGE_PRESETS = [
   { label: 'Crimson Splatter LP', url: '/src/assets/images/merch_vinyl_crimson_1795870615963.jpg' },
@@ -46,6 +48,7 @@ export function TeamCms({ onExitCms }: { onExitCms: () => void }) {
     signOutUser,
     siteContent,
     shopifyConfig,
+    knowledgeDoc,
     shows,
     merch,
     socialPosts,
@@ -56,6 +59,7 @@ export function TeamCms({ onExitCms }: { onExitCms: () => void }) {
     seedDefaultsToFirestore,
     saveSiteContent,
     saveShopifyConfig,
+    saveKnowledgeDoc,
     upsertShow,
     deleteShow,
     updateBookingStatus,
@@ -79,6 +83,12 @@ export function TeamCms({ onExitCms }: { onExitCms: () => void }) {
   useEffect(() => {
     setDraftContent(siteContent);
   }, [siteContent]);
+
+  // Knowledge Doc Editor State
+  const [draftKnowledge, setDraftKnowledge] = useState<KnowledgeDoc>(knowledgeDoc);
+  useEffect(() => {
+    setDraftKnowledge(knowledgeDoc);
+  }, [knowledgeDoc]);
 
   // Shopify Editor State
   const [draftShopify, setDraftShopify] = useState<ShopifyConfig>(shopifyConfig);
@@ -273,6 +283,7 @@ export function TeamCms({ onExitCms }: { onExitCms: () => void }) {
     },
     { id: 'merch', label: 'Merch & Shopify', icon: <ShoppingBag className="w-4 h-4" /> },
     { id: 'social', label: 'Social Dispatches', icon: <Share2 className="w-4 h-4" /> },
+    { id: 'assistant', label: 'AI Knowledge Doc', icon: <MessageSquare className="w-4 h-4" /> },
     { id: 'team', label: 'Team Access', icon: <Shield className="w-4 h-4" /> },
   ];
 
@@ -285,6 +296,16 @@ export function TeamCms({ onExitCms }: { onExitCms: () => void }) {
     try {
       await saveSiteContent(draftContent);
       notify('Site content published to Firestore.');
+    } catch (err) {
+      notifyError(err);
+    }
+  };
+
+  const handleSaveKnowledgeDoc = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await saveKnowledgeDoc(draftKnowledge);
+      notify('AI reference document saved to Firestore.');
     } catch (err) {
       notifyError(err);
     }
@@ -1486,6 +1507,81 @@ export function TeamCms({ onExitCms }: { onExitCms: () => void }) {
                 ))}
               </div>
             </div>
+          )}
+
+          {/* TAB 7: AI KNOWLEDGE DOC */}
+          {activeTab === 'assistant' && (
+            <form
+              onSubmit={handleSaveKnowledgeDoc}
+              className="border border-zinc-800 bg-[#121216] p-6 space-y-5"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-800">
+                <div>
+                  <h2 className="text-lg font-semibold text-white">
+                    Enquiry Assistant Reference Document
+                  </h2>
+                  <p className="text-xs text-zinc-400">
+                    The AI chatbot reads this document to answer booking, rider, and merch
+                    enquiries from visitors.
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  className="px-5 py-2 text-xs font-semibold bg-[#E11D48] text-white hover:bg-[#BE123C] cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  Save Reference Doc
+                </button>
+              </div>
+
+              <label className="block space-y-1">
+                <span className="text-xs text-zinc-400">Document Title *</span>
+                <input
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={draftKnowledge.title}
+                  onChange={(e) =>
+                    setDraftKnowledge({ ...draftKnowledge, title: e.target.value })
+                  }
+                  className="w-full px-3 py-2 text-sm bg-[#18181D] border border-zinc-800 text-white"
+                />
+              </label>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-xs text-zinc-400">
+                    Document Text (max 20,000 characters)
+                  </span>
+                  <label className="text-xs text-zinc-300 hover:text-white underline cursor-pointer">
+                    <input
+                      type="file"
+                      accept=".txt,.md,.csv"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const text = await file.text();
+                        setDraftKnowledge({
+                          title: file.name.slice(0, 120),
+                          content: text.slice(0, 20000),
+                        });
+                      }}
+                    />
+                    Import from .txt / .md file
+                  </label>
+                </div>
+                <textarea
+                  rows={14}
+                  required
+                  maxLength={20000}
+                  value={draftKnowledge.content}
+                  onChange={(e) =>
+                    setDraftKnowledge({ ...draftKnowledge, content: e.target.value })
+                  }
+                  className="w-full p-3 text-xs font-mono leading-relaxed bg-[#18181D] border border-zinc-800 text-zinc-200 focus:outline-none focus:border-[#E11D48]"
+                />
+              </div>
+            </form>
           )}
         </main>
       </div>
